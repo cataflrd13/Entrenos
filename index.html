@@ -135,7 +135,29 @@ function form(id, fn) {
   document.getElementById(id)?.addEventListener('submit', e => { e.preventDefault(); fn(Object.fromEntries(new FormData(e.currentTarget)), e.currentTarget); });
 }
 
-async function init() {
+async function async function init() {
+  try {
+    if (!window.supabase) throw new Error('No cargó la librería de Supabase');
+    const bodaSlug = new URLSearchParams(window.location.search).get('boda');
+    if (bodaSlug) {
+      $('#topbar').classList.add('hidden');
+      const { data, error } = await sb.from('weddings').select('*').eq('slug', bodaSlug).single();
+      if (error || !data) { $('#app').innerHTML = `<div class="card form" style="text-align:center"><h2>Boda no encontrada</h2><p class="muted">Verificá que el enlace esté bien escrito.</p></div>`; return; }
+      state.activeWedding = data; state.view = 'guest'; renderGuest(); return;
+    }
+    const sessionRes = await Promise.race([
+      sb.auth.getSession(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Tiempo agotado al conectar con Supabase. Verificá que el proyecto esté activo en Supabase.')), 5000))
+    ]);
+    if (sessionRes.error) throw sessionRes.error;
+    state.user = sessionRes.data?.session?.user || null;
+    sb.auth.onAuthStateChange((_event, session) => { state.user = session?.user || null; });
+    if (!state.user) { state.view = 'auth'; renderAuth(); }
+    else { await loadUserWeddings(); state.view = 'planner'; renderPlanner(); }
+  } catch (err) {
+    $('#app').innerHTML = `<div class="card form"><h3>No se pudo iniciar</h3><p class="muted">${esc(err.message || String(err))}</p><div class="actions"><button class="btn" onclick="renderAuth()">Abrir pantalla de ingreso igual</button></div></div>`;
+  }
+}() {
   try {
     const bodaSlug = new URLSearchParams(window.location.search).get('boda');
     if (bodaSlug) {
