@@ -95,7 +95,6 @@ window.onerror = function(msg, url, line) {
   document.getElementById('app').innerHTML = '<div class="card form"><h3>Error en línea ' + line + '</h3><p class="muted">' + msg + '</p></div>';
 };
 </script>
-  
 <script>
 'use strict';
 
@@ -106,53 +105,29 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-let state = {
-  user: null,
-  weddings: [],
-  activeWedding: null,
-  guests: [],
-  view: 'loading',
-  tab: 'overview'
-};
+let state = { user: null, weddings: [], activeWedding: null, guests: [], view: 'loading', tab: 'overview' };
 
 function toast(msg) {
-  const t = $('#toast');
-  t.textContent = msg;
-  t.classList.remove('hidden');
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.add('hidden'), 3500);
+  const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.add('hidden'), 3500);
 }
-
 function slugify(text) {
-  return text.toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Math.random().toString(36).slice(2, 6);
+  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Math.random().toString(36).slice(2, 6);
 }
-
 function dateText(d) {
   if (!d) return 'Fecha a confirmar';
   const x = new Date(d + 'T12:00:00');
   return isNaN(x) ? 'Fecha a confirmar' : x.toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
 }
-
 function safeUrl(v) {
-  try {
-    const x = new URL(v);
-    return ['https:', 'http:'].includes(x.protocol) ? x.href : '';
-  } catch { return ''; }
+  try { const x = new URL(v); return ['https:', 'http:'].includes(x.protocol) ? x.href : ''; } catch { return ''; }
 }
-
 function copyText(text, label = 'Copiado al portapapeles') {
   navigator.clipboard.writeText(text).then(() => toast(label)).catch(() => toast('No se pudo copiar'));
 }
-
 function getPublicUrl(slug) {
-  const u = new URL(window.location.href);
-  u.search = '?boda=' + encodeURIComponent(slug);
-  u.hash = '';
-  return u.href;
+  const u = new URL(window.location.href); u.search = '?boda=' + encodeURIComponent(slug); u.hash = ''; return u.href;
 }
-
 function field(label, name, val = '', type = 'text', required = false, placeholder = '') {
   return `<div><label for="${name}">${label}</label><input id="${name}" name="${name}" type="${type}" value="${esc(val)}" placeholder="${esc(placeholder)}" ${required ? 'required' : ''}></div>`;
 }
@@ -166,46 +141,24 @@ function stat(n, l) { return `<div class="card stat"><strong>${n}</strong><span>
 function sectionTitle(k, t, p = '') { return `<div class="section-title"><div class="eyebrow">${k}</div><h2>${t}</h2>${p ? `<p class="muted">${p}</p>` : ''}</div>`; }
 function bind(id, fn) { document.getElementById(id)?.addEventListener('click', fn); }
 function form(id, fn) {
-  document.getElementById(id)?.addEventListener('submit', e => {
-    e.preventDefault();
-    fn(Object.fromEntries(new FormData(e.currentTarget)), e.currentTarget);
-  });
+  document.getElementById(id)?.addEventListener('submit', e => { e.preventDefault(); fn(Object.fromEntries(new FormData(e.currentTarget)), e.currentTarget); });
 }
 
 async function init() {
   try {
-    const params = new URLSearchParams(window.location.search);
-    const bodaSlug = params.get('boda');
-
+    const bodaSlug = new URLSearchParams(window.location.search).get('boda');
     if (bodaSlug) {
       $('#topbar').classList.add('hidden');
       const { data, error } = await sb.from('weddings').select('*').eq('slug', bodaSlug).single();
-      if (error || !data) {
-        $('#app').innerHTML = `<div class="card form" style="text-align:center"><h2>Boda no encontrada</h2><p class="muted">Verificá que el enlace esté bien escrito o pedile a los novios que te lo vuelvan a enviar.</p></div>`;
-        return;
-      }
-      state.activeWedding = data;
-      state.view = 'guest';
-      renderGuest();
-      return;
+      if (error || !data) { $('#app').innerHTML = `<div class="card form" style="text-align:center"><h2>Boda no encontrada</h2><p class="muted">Verificá que el enlace esté bien escrito.</p></div>`; return; }
+      state.activeWedding = data; state.view = 'guest'; renderGuest(); return;
     }
-
     const { data: { session }, error: authErr } = await sb.auth.getSession();
     if (authErr) throw authErr;
     state.user = session?.user || null;
-
-    sb.auth.onAuthStateChange((_event, session) => {
-      state.user = session?.user || null;
-    });
-
-    if (!state.user) {
-      state.view = 'auth';
-      renderAuth();
-    } else {
-      await loadUserWeddings();
-      state.view = 'planner';
-      renderPlanner();
-    }
+    sb.auth.onAuthStateChange((_event, session) => { state.user = session?.user || null; });
+    if (!state.user) { state.view = 'auth'; renderAuth(); }
+    else { await loadUserWeddings(); state.view = 'planner'; renderPlanner(); }
   } catch (err) {
     $('#app').innerHTML = `<div class="card form"><h3>Error de conexión</h3><p class="muted">${esc(err.message || String(err))}</p></div>`;
   }
@@ -213,231 +166,27 @@ async function init() {
 
 async function loadUserWeddings() {
   const { data, error } = await sb.from('weddings').select('*').order('created_at', { ascending: false });
-  if (error) {
-    toast('Error al cargar bodas: ' + error.message);
-    return;
-  }
+  if (error) { toast('Error al cargar bodas: ' + error.message); return; }
   state.weddings = data || [];
 }
-
 async function loadGuests(weddingId) {
   const { data, error } = await sb.from('guests').select('*').eq('wedding_id', weddingId).order('created_at', { ascending: false });
-  if (error) {
-    toast('Error al cargar invitados');
-    return;
-  }
+  if (error) { toast('Error al cargar invitados'); return; }
   state.guests = data || [];
 }
-
 function updateNav() {
   const nav = $('#main-nav');
-  if (!state.user) {
-    nav.innerHTML = '';
-    return;
-  }
-  nav.innerHTML = `
-    <button id="nav-planner" class="${state.view === 'planner' ? 'active' : ''}">Mis bodas</button>
-    <button id="nav-logout" class="ghost">Cerrar sesión</button>
-  `;
-  bind('nav-planner', async () => {
-    await loadUserWeddings();
-    state.view = 'planner';
-    renderPlanner();
-  });
-  bind('nav-logout', async () => {
-    await sb.auth.signOut();
-    state.user = null;
-    state.weddings = [];
-    renderAuth();
-  });
+  if (!state.user) { nav.innerHTML = ''; return; }
+  nav.innerHTML = `<button id="nav-planner" class="${state.view === 'planner' ? 'active' : ''}">Mis bodas</button><button id="nav-logout" class="ghost">Cerrar sesión</button>`;
+  bind('nav-planner', async () => { await loadUserWeddings(); state.view = 'planner'; renderPlanner(); });
+  bind('nav-logout', async () => { await sb.auth.signOut(); state.user = null; state.weddings = []; renderAuth(); });
 }
 
 function renderAuth() {
   updateNav();
   $('#app').innerHTML = `
-    <div class="section-title">
-      <div class="eyebrow">Plataforma para parejas &amp; wedding planners</div>
-      <h2>Creá y gestioná tu boda en un solo lugar</h2>
-      <p class="muted">Armá tu web de invitación, recibí confirmaciones de asistencia y descargá la papelería lista para imprimir.</p>
-    </div>
-    <div class="card auth-box">
-      <div class="tabs" style="margin-top:0">
-        <button id="tab-login" class="active" type="button">Ingresar</button>
-        <button id="tab-register" type="button">Crear cuenta</button>
-      </div>
-      <form id="auth-form">
-        <div class="fields">
-          <div class="full">${field('Email', 'email', '', 'email', true, 'tu@email.com')}</div>
-          <div class="full">${field('Contraseña', 'password', '', 'password', true, 'Mínimo 6 caracteres')}</div>
-        </div>
-        <div class="actions">
-          <button class="btn" style="width:100%" id="auth-submit">Ingresar</button>
-        </div>
-      </form>
-    </div>
-  `;
-
-  let mode = 'login';
-  bind('tab-login', () => {
-    mode = 'login';
-    $('#tab-login').classList.add('active');
-    $('#tab-register').classList.remove('active');
-    $('#auth-submit').textContent = 'Ingresar';
-  });
-  bind('tab-register', () => {
-    mode = 'register';
-    $('#tab-register').classList.add('active');
-    $('#tab-login').classList.remove('active');
-    $('#auth-submit').textContent = 'Registrarme';
-  });
-
-  form('auth-form', async (f) => {
-    const btn = $('#auth-submit');
-    btn.disabled = true;
-    const { data, error } = mode === 'login'
-      ? await sb.auth.signInWithPassword({ email: f.email, password: f.password })
-      : await sb.auth.signUp({ email: f.email, password: f.password });
-    btn.disabled = false;
-
-    if (error) return toast(error.message);
-    state.user = data.user;
-    toast(mode === 'login' ? '¡Bienvenido/a!' : '¡Cuenta creada con éxito!');
-    await loadUserWeddings();
-    renderPlanner();
-  });
-}
-
-function renderPlanner() {
-  state.view = 'planner';
-  updateNav();
-  $('#app').innerHTML = `
-    <div class="heading">
-      <div>
-        <div class="eyebrow">Panel de gestión</div>
-        <h2>Tus bodas</h2>
-        <p class="muted">Administrá una boda o llevá todos tus eventos desde un mismo lugar.</p>
-      </div>
-      <button id="new-btn" class="btn">+ Nueva boda</button>
-    </div>
-
-    <form id="new-form" class="card section hidden">
-      <h3>Crear una nueva boda</h3>
-      <div class="fields">
-        ${field('Nombres de la pareja', 'names', '', 'text', true, 'Ej. Sofía & Mateo')}
-        ${field('Fecha del evento', 'date', '', 'date')}
-        ${field('Salón / Lugar', 'venue', '', 'text', false, 'Ej. Estancia La Linda')}
-      </div>
-      <div class="actions">
-        <button class="btn" id="create-btn">Crear boda</button>
-        <button id="cancel-new" type="button" class="btn secondary">Cancelar</button>
-      </div>
-    </form>
-
-    <div class="grid section">
-      ${state.weddings.length ? state.weddings.map(x => `
-        <div class="card">
-          <span class="pill">${esc(x.status)}</span>
-          <h3 style="margin-top:16px">${esc(x.names)}</h3>
-          <p class="muted">${esc(dateText(x.date))}\n${esc(x.venue || 'Lugar a confirmar')}</p>
-          <div class="actions">
-            <button class="btn" data-open="${esc(x.id)}">Gestionar</button>
-            <button class="btn secondary" data-copy="${esc(x.slug)}">Copiar link</button>
-            <button class="ghost danger" data-remove="${esc(x.id)}">Eliminar</button>
-          </div>
-        </div>
-      `).join('') : '<div class="card empty full">Todavía no creaste ninguna boda. Hacé clic en <strong>+ Nueva boda</strong> para empezar.</div>'}
-    </div>
-  `;
-
-  bind('new-btn', () => { $('#new-form').classList.remove('hidden'); $('#new-form input').focus(); });
-  bind('cancel-new', () => $('#new-form').classList.add('hidden'));
-
-  form('new-form', async (f) => {
-    if (!f.names.trim()) return toast('Ingresá los nombres.');
-    const btn = $('#create-btn');
-    btn.disabled = true;
-    const payload = {
-      owner_id: state.user.id,
-      slug: slugify(f.names),
-      names: f.names.trim(),
-      date: f.date || null,
-      time: '17:00',
-      venue: f.venue.trim() || 'La celebración',
-      address: '',
-      story: 'Nos hace muy felices compartir este día tan especial con las personas que más queremos. ¡Gracias por ser parte de nuestra historia!',
-      menu: 'Menú clásico\nVegetariano\nVegano\nSin TACC',
-      gift: 'Lo más importante es que nos acompañes. Si querés hacernos un regalo, podés hacerlo por transferencia:',
-      gift_alias: '',
-      gift_url: '',
-      status: 'En planificación'
-    };
-    const { data, error } = await sb.from('weddings').insert(payload).select().single();
-    btn.disabled = false;
-    if (error) return toast('Error: ' + error.message);
-
-    state.weddings.unshift(data);
-    openWedding(data.id, 'edit');
-  });
-
-  document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openWedding(b.dataset.open, 'overview'));
-  document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(getPublicUrl(b.dataset.copy), '¡Enlace de invitación copiado!'));
-  document.querySelectorAll('[data-remove]').forEach(b => b.onclick = async () => {
-    if (!confirm('¿Eliminar esta boda y todos sus invitados?')) return;
-    const { error } = await sb.from('weddings').delete().eq('id', b.dataset.remove);
-    if (error) return toast('No se pudo eliminar');
-    state.weddings = state.weddings.filter(w => w.id !== b.dataset.remove);
-    renderPlanner();
-    toast('Boda eliminada.');
-  });
-}
-
-async function openWedding(id, initialTab = 'overview') {
-  state.activeWedding = state.weddings.find(w => w.id === id);
-  if (!state.activeWedding) return;
-  state.view = 'couple';
-  state.tab = initialTab;
-  await loadGuests(id);
-  renderCouple();
-}
-
-function renderCouple() {
-  updateNav();
-  const x = state.activeWedding;
-  const publicLink = getPublicUrl(x.slug);
-  const c = {
-    total: state.guests.length,
-    yes: state.guests.filter(g => g.attendance === 'Sí').length,
-    no: state.guests.filter(g => g.attendance === 'No').length,
-    pending: state.guests.filter(g => g.attendance === 'Pendiente').length
-  };
-
-  $('#app').innerHTML = `
-    <div class="heading no-print">
-      <div>
-        <div class="eyebrow">Gestionando boda</div>
-        <h2>${esc(x.names)}</h2>
-        <div class="muted">${esc(dateText(x.date))} · ${esc(x.status)}</div>
-      </div>
-      <div class="actions" style="margin:0">
-        <button id="copy-link" class="btn secondary">Copiar link invitados</button>
-        <a href="${esc(publicLink)}" target="_blank" class="btn">Ver web pública ↗</a>
-      </div>
-    </div>
-
-    <div class="tabs no-print">
-      ${[['overview','Resumen'],['edit','Editar web'],['guests','Invitados ('+c.total+')'],['paper','Papelería']].map(([v,l]) => `<button data-tab="${v}" class="${state.tab === v ? 'active' : ''}">${l}</button>`).join('')}
-    </div>
-    <div id="content"></div>
-  `;
-
-  bind('copy-link', () => copyText(publicLink, '¡Enlace listo para pegar en WhatsApp!'));
-  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { state.tab = b.dataset.tab; renderCouple(); });
-
-  const el = $('#content');
-
-  if (state.tab === 'overview') {
-    const waText = encodeURIComponent(`¡Nos casamos! Te compartimos nuestra web con toda la info y para que confirmes asistencia: ${publicLink}`);
-    el.innerHTML = `
+    <div class="section-title"><div class="eyebrow">Plataforma para parejas &amp; wedding planners</div><h2>Creá y gestioná tu boda en un solo lugar</h2><p class="muted">Armá tu web de invitación, recibí confirmaciones de asistencia y descargá la papelería lista para imprimir.</p></div>
+el.innerHTML = `
       <div class="grid">
         ${stat(c.total, 'Invitados en lista')}
         ${stat(c.yes, 'Confirmados')}
@@ -1042,3 +791,109 @@ init();
 </body>
 </html>
 
+async function openWedding(id, initialTab = 'overview') {
+  state.activeWedding = state.weddings.find(w => w.id === id);
+  if (!state.activeWedding) return;
+  state.view = 'couple'; state.tab = initialTab;
+  await loadGuests(id); renderCouple();
+}
+
+function renderCouple() {
+  updateNav();
+  const x = state.activeWedding, publicLink = getPublicUrl(x.slug);
+  const c = { total: state.guests.length, yes: state.guests.filter(g => g.attendance === 'Sí').length, no: state.guests.filter(g => g.attendance === 'No').length, pending: state.guests.filter(g => g.attendance === 'Pendiente').length };
+  $('#app').innerHTML = `
+    <div class="heading no-print"><div><div class="eyebrow">Gestionando boda</div><h2>${esc(x.names)}</h2><div class="muted">${esc(dateText(x.date))} · ${esc(x.status)}</div></div><div class="actions" style="margin:0"><button id="copy-link" class="btn secondary">Copiar link invitados</button><a href="${esc(publicLink)}" target="_blank" class="btn">Ver web pública ↗</a></div></div>
+    <div class="tabs no-print">${[['overview','Resumen'],['edit','Editar web'],['guests','Invitados ('+c.total+')'],['paper','Papelería']].map(([v,l]) => `<button data-tab="${v}" class="${state.tab === v ? 'active' : ''}">${l}</button>`).join('')}</div>
+    <div id="content"></div>`;
+  bind('copy-link', () => copyText(publicLink, '¡Enlace listo para pegar en WhatsApp!'));
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { state.tab = b.dataset.tab; renderCouple(); });
+  const el = $('#content');
+
+  if (state.tab === 'overview') {
+    const waText = encodeURIComponent(`¡Nos casamos! Te compartimos nuestra web con toda la info y para que confirmes asistencia: ${publicLink}`);
+    el.innerHTML = `<div class="grid">${stat(c.total, 'Invitados en lista')}${stat(c.yes, 'Confirmados')}${stat(c.pending, 'Pendientes')}${stat(c.no, 'No asistirán')}</div><div class="section card"><h3>Compartí tu invitación</h3><p class="muted">Este es el enlace público que ven tus invitados:</p><div class="alias-box"><span style="overflow:hidden;text-overflow:ellipsis">${esc(publicLink)}</span><button class="btn secondary" id="copy-box" style="padding:6px 12px">Copiar</button></div><div class="actions"><a href="https://wa.me/?text=${waText}" target="_blank" rel="noopener" class="btn">Enviar por WhatsApp</a><button id="go-edit" class="btn secondary">Editar datos de la boda</button></div></div>`;
+    bind('copy-box', () => copyText(publicLink, 'Enlace copiado'));
+    bind('go-edit', () => { state.tab = 'edit'; renderCouple(); });
+  } else if (state.tab === 'edit') {
+    el.innerHTML = `<form id="editform" class="card"><h3>Personalizá la web de boda</h3><div class="fields">${field('Nombres de la pareja', 'names', x.names, 'text', true)}${field('Fecha', 'date', x.date || '', 'date')}${field('Hora', 'time', x.time || '', 'time')}${field('Lugar / Salón', 'venue', x.venue || '')}${field('Dirección exacta (para el mapa)', 'address', x.address || '', 'text', false, 'Ej. Av. del Libertador 1200, CABA')}${selectField('Estado', 'status', ['En planificación', 'Confirmada', 'Finalizada'], x.status)}${area('Mensaje de bienvenida', 'story', x.story || '')}${area('Opciones de menú (una por línea)', 'menu', x.menu || '')}${area('Texto mesa de regalos', 'gift', x.gift || '')}${field('Alias / CBU para regalos (opcional)', 'gift_alias', x.gift_alias || '', 'text', false, 'Ej. boda.sofia.mateo')}${field('Link a lista de regalos externa (opcional)', 'gift_url', x.gift_url || '', 'url', false, 'https://...')}</div><div class="actions"><button class="btn" id="save-btn">Guardar cambios</button></div></form>`;
+    form('editform', async (f) => {
+      if (!f.names.trim()) return toast('Ingresá los nombres.');
+      if (f.gift_url && !safeUrl(f.gift_url)) return toast('El enlace debe empezar con http:// o https://');
+      const btn = $('#save-btn'); btn.disabled = true;
+      const { data, error } = await sb.from('weddings').update({ names: f.names.trim(), date: f.date || null, time: f.time, venue: f.venue, address: f.address, status: f.status, story: f.story, menu: f.menu, gift: f.gift, gift_alias: f.gift_alias.trim(), gift_url: f.gift_url.trim() }).eq('id', x.id).select().single();
+      btn.disabled = false; if (error) return toast('Error al guardar: ' + error.message);
+      Object.assign(x, data); toast('¡Cambios guardados!'); renderCouple();
+    });
+  } else if (state.tab === 'guests') {
+    const menuOpts = ['A confirmar', ...(x.menu || '').split('\n').map(s => s.trim()).filter(Boolean)];
+    el.innerHTML = `<div class="section card" style="margin-top:0"><div class="heading"><h3>Lista de invitados</h3><button class="btn secondary" id="csv">Exportar CSV</button></div><form id="addguest"><div class="fields">${field('Nombre y apellido', 'name', '', 'text', true)}${field('Email (opcional)', 'email', '', 'email')}${selectField('Asistencia', 'attendance', ['Pendiente', 'Sí', 'No'])}${selectField('Menú', 'meal', menuOpts)}${area('Alergias o restricciones (opcional)', 'allergies', '')}</div><div class="actions"><button class="btn" id="add-g-btn">Agregar invitado</button></div></form><div class="scroll section">${state.guests.length ? `<table><thead><tr><th>Invitado</th><th>Asistencia</th><th>Menú</th><th>Alergias</th><th>Acciones</th></tr></thead><tbody>${state.guests.map(g => `<tr><td><strong>${esc(g.name)}</strong><br><small class="muted">${esc(g.email || '')}${g.message ? '<br>' + esc(g.message) : ''}</small></td><td><select data-status="${esc(g.id)}">${['Pendiente', 'Sí', 'No'].map(s => `<option ${g.attendance === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td><td>${esc(g.meal)}</td><td>${esc(g.allergies || '—')}</td><td><button class="ghost danger" data-delete="${esc(g.id)}">Eliminar</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Todavía no hay invitados registrados.</div>'}</div></div>`;
+    form('addguest', async (f, formEl) => {
+      if (!f.name.trim()) return toast('Ingresá un nombre.');
+      const btn = $('#add-g-btn'); btn.disabled = true;
+      const { data, error } = await sb.from('guests').insert({ wedding_id: x.id, name: f.name.trim(), email: f.email.trim(), attendance: f.attendance, meal: f.meal, allergies: f.allergies.trim() }).select().single();
+      btn.disabled = false; if (error) return toast('Error: ' + error.message);
+      state.guests.unshift(data); formEl.reset(); toast('Invitado agregado.'); renderCouple();
+    });
+    document.querySelectorAll('[data-status]').forEach(s => s.onchange = async () => {
+      const { error } = await sb.from('guests').update({ attendance: s.value }).eq('id', s.dataset.status);
+      if (error) return toast('Error al actualizar');
+      const g = state.guests.find(item => item.id === s.dataset.status); if (g) g.attendance = s.value; renderCouple();
+    });
+    document.querySelectorAll('[data-delete]').forEach(b => b.onclick = async () => {
+      if (!confirm('¿Eliminar a este invitado?')) return;
+      const { error } = await sb.from('guests').delete().eq('id', b.dataset.delete);
+      if (error) return toast('Error al eliminar');
+      state.guests = state.guests.filter(g => g.id !== b.dataset.delete); renderCouple();
+    });
+    bind('csv', () => {
+      const rows = [['Nombre', 'Email', 'Asistencia', 'Menú', 'Alergias', 'Mensaje'], ...state.guests.map(g => [g.name, g.email, g.attendance, g.meal, g.allergies, g.message])];
+      const csv = rows.map(r => r.map(v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }).join(';')).join('\r\n');
+      const u = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+      const a = document.createElement('a'); a.href = u; a.download = `invitados-${x.slug}.csv`; a.click();
+    });
+  } else if (state.tab === 'paper') {
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(publicLink)}`;
+    el.innerHTML = `<div class="heading no-print"><div><h3>Papelería de boda</h3><div class="muted">Modelos listos para imprimir o guardar como PDF.</div></div><button id="print" class="btn">Imprimir / Guardar PDF</button></div><div class="grid print-only"><div class="paper"><div class="eyebrow">Estás invitado a celebrar</div><h3>${esc(x.names)}</h3><p>${esc(dateText(x.date))}\n${x.time ? esc(x.time) + ' h · ' : ''}${esc(x.venue)}\n${esc(x.address)}</p><img src="${qrUrl}" alt="QR confirmación" width="110" height="110" style="margin-top:8px"><small class="muted">Escaneá para confirmar asistencia</small></div><div class="paper"><div class="eyebrow">Nuestra celebración</div><h3>Menú</h3><p>${esc(x.menu)}</p><div>✧</div></div><div class="paper"><div class="eyebrow">Gracias por acompañarnos</div><h3>${esc(x.names)}</h3><p>Qué alegría compartir este día con vos.</p><div>♡</div></div></div>`;
+    bind('print', () => window.print());
+  }
+}
+
+function renderGuest() {
+  const x = state.activeWedding, menu = (x.menu || '').split('\n').map(s => s.trim()).filter(Boolean);
+  const hasAddress = x.address && x.address.trim() !== '';
+  const mapLink = hasAddress ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.address)}` : '';
+  const mapEmbed = hasAddress ? `https://maps.google.com/maps?q=${encodeURIComponent(x.address)}&t=&z=15&ie=UTF8&iwloc=&output=embed` : '';
+  const giftUrl = safeUrl(x.gift_url);
+  $('#app').innerHTML = `
+    <div class="hero"><div><div class="eyebrow">¡Nos casamos!</div><h1>${esc(x.names)}</h1><div class="date">${esc(dateText(x.date))}</div><p>${esc(x.story)}</p><div class="count" id="count"></div><a href="#rsvp" class="btn">Confirmar asistencia</a></div></div>
+    <section class="section">${sectionTitle('Los detalles', 'Todo lo que necesitás saber')}<div class="grid">
+      <div class="card"><div class="symbol">♡</div><h3>La celebración</h3><p><strong>${esc(x.venue)}</strong>\n${esc(dateText(x.date))}${x.time ? ' · ' + esc(x.time) + ' h' : ''}\n${esc(x.address || 'Ubicación a confirmar')}</p>${hasAddress ? `<iframe class="map-frame" loading="lazy" src="${mapEmbed}" title="Mapa del lugar"></iframe><div class="actions"><a class="btn secondary" href="${esc(mapLink)}" target="_blank" rel="noopener">Abrir en Google Maps</a></div>` : ''}</div>
+      <div class="card"><div class="symbol">✧</div><h3>El menú</h3><p>${esc(menu.join('\n') || 'A confirmar')}</p><span class="muted">Indicanos en el formulario si tenés alergias o restricciones alimentarias.</span></div>
+      <div class="card"><div class="symbol">♧</div><h3>Mesa de regalos</h3><p>${esc(x.gift)}</p>${x.gift_alias ? `<div class="alias-box"><span>${esc(x.gift_alias)}</span><button type="button" class="btn secondary" id="copy-alias" style="padding:5px 10px">Copiar alias</button></div>` : ''}${giftUrl ? `<div class="actions"><a class="btn secondary" href="${esc(giftUrl)}" target="_blank" rel="noopener">Ver lista de regalos</a></div>` : ''}</div>
+    </div></section>
+    <section class="section" id="rsvp">${sectionTitle('RSVP', '¿Nos acompañás?', 'Confirmá tu asistencia y ayudanos a preparar todo para vos.')}<form id="rsvpform" class="card form"><div class="fields">${field('Nombre y apellido', 'name', '', 'text', true)}${field('Email (opcional)', 'email', '', 'email')}${selectField('¿Vas a asistir?', 'attendance', ['Sí', 'No'])}${selectField('Menú de preferencia', 'meal', ['A confirmar', ...menu])}${area('Alergias o restricciones alimentarias (opcional)', 'allergies', '')}${area('Mensaje para la pareja (opcional)', 'message', '')}</div><div class="actions"><button class="btn" id="rsvp-btn">Enviar confirmación</button></div></form></section>`;
+  if (x.gift_alias) bind('copy-alias', () => copyText(x.gift_alias, '¡Alias copiado!'));
+  form('rsvpform', async (f, el) => {
+    if (!f.name.trim()) return toast('Ingresá tu nombre.');
+    const btn = $('#rsvp-btn'); btn.disabled = true;
+    const { error } = await sb.from('guests').insert({ wedding_id: x.id, name: f.name.trim(), email: f.email.trim(), attendance: f.attendance, meal: f.attendance === 'No' ? 'No aplica' : f.meal, allergies: f.attendance === 'No' ? '' : f.allergies.trim(), message: f.message.trim() });
+    btn.disabled = false; if (error) return toast('Hubo un error al enviar: ' + error.message);
+    el.reset(); toast('¡Confirmación enviada! Muchas gracias.');
+  });
+  tick(); setInterval(tick, 1000);
+}
+
+function tick() {
+  const el = $('#count'); if (!el || !state.activeWedding) return;
+  const x = state.activeWedding, d = new Date(x.date + 'T' + (x.time || '00:00') + ':00');
+  if (!x.date || isNaN(d)) { el.innerHTML = ''; return; }
+  const n = Math.max(0, Math.floor((d - Date.now()) / 1000));
+  if (n === 0) { el.innerHTML = '<span class="muted">Llegó el gran día ♡</span>'; return; }
+  el.innerHTML = [[Math.floor(n / 86400), 'días'], [Math.floor(n / 3600) % 24, 'horas'], [Math.floor(n / 60) % 60, 'min'], [n % 60, 'seg']].map(([v, l]) => `<div><strong>${v}</strong>${l}</div>`).join('');
+}
+
+init();
+</script>
+</body>
+</html>
