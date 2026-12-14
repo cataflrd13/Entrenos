@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entre Nos | Tu boda, en un solo lugar</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#faf7f4;--ink:#342c2c;--muted:#77696c;--rose:#a65d70;--pink:#f3e0e3;--line:#e6d9d7;--white:#fffdfb;--green:#516d59}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+a{color:var(--rose)}
+button:focus-visible,a:focus-visible{outline:3px solid #b87d8e;outline-offset:3px}
+header{position:sticky;top:0;z-index:5;background:#fffdfbf5;border-bottom:1px solid var(--line);backdrop-filter:blur(10px)}
+.bar{max-width:1180px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 22px;flex-wrap:wrap}
+.logo{font:italic 30px Georgia,serif;color:var(--rose);letter-spacing:-1.5px;text-decoration:none}
+.logo small{font:10px system-ui;letter-spacing:2px;display:block;color:var(--muted);text-align:center}
+.nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.nav button,.ghost{background:transparent;border:1px solid transparent;color:var(--muted);padding:9px 13px;border-radius:8px}
+.nav button.active,.ghost:hover{background:var(--pink);color:var(--ink)}
+.btn{background:var(--rose);color:white;border:1px solid var(--rose);border-radius:8px;padding:11px 17px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{filter:brightness(.94)}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.secondary{background:transparent;color:var(--rose);border:1px solid var(--line)}
+.danger{color:#a33c4a}
+.wrap{max-width:1140px;margin:auto;padding:36px 22px 65px}
+.hero{position:relative;overflow:hidden;min-height:470px;display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 0 0,#f5d9dd,transparent 49%),radial-gradient(ellipse at 100% 100%,#e7d2c3,transparent 48%),#fcf3ed;border:1px solid var(--line);border-radius:180px 180px 18px 18px;padding:65px 20px;margin:15px auto 32px}
+.hero:before,.hero:after{content:'❧';position:absolute;color:#b98e8b;font:130px Georgia;opacity:.26;pointer-events:none}
+.hero:before{top:12%;left:3%;transform:rotate(30deg)}
+.hero:after{bottom:1%;right:3%;transform:rotate(210deg)}
+h1,h2,h3{font-family:Georgia,serif;font-weight:400;line-height:1.12;margin:0 0 14px}
+h1{font-size:clamp(46px,8vw,96px);letter-spacing:-.055em}
+h2{font-size:clamp(28px,4vw,42px)}
+h3{font-size:25px}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:3px;color:var(--rose);font-weight:700}
+.muted{color:var(--muted)}
+.hero p{max-width:570px;margin:14px auto}
+.hero .date{letter-spacing:3px;text-transform:uppercase;font-size:13px}
+.count{display:flex;justify-content:center;gap:13px;margin:25px 0}
+.count div{min-width:66px;border-top:1px solid #c9a8a8;padding:8px 3px;color:var(--muted);font-size:11px}
+.count strong{display:block;font:30px Georgia;color:var(--ink)}
+.section{margin:40px 0}
+.section-title{text-align:center;margin:0 auto 24px;max-width:650px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:22px;min-width:0}
+.card p{overflow-wrap:anywhere;white-space:pre-line}
+.symbol{font-size:26px;color:var(--rose);margin-bottom:9px}
+.form{max-width:650px;margin:0 auto}
+.auth-box{max-width:440px;margin:30px auto}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+input,select,textarea{background:white;color:var(--ink);border:1px solid #d9ccca;border-radius:8px;padding:10px 12px;width:100%;min-width:0}
+textarea{min-height:86px;resize:vertical}
+.full{grid-column:1/-1}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.stat strong{font:42px Georgia;display:block}
+.stat span{color:var(--muted)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:24px 0}
+.tabs button{border:1px solid var(--line);background:var(--white);padding:8px 13px;border-radius:8px;color:var(--muted)}
+.tabs button.active{background:var(--pink);color:var(--ink);border-color:#d5abb5}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left;min-width:580px}
+th,td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted)}
+.pill{font-size:12px;display:inline-block;border-radius:30px;padding:4px 9px;background:var(--pink)}
+.paper{background:white;border:1px solid var(--line);padding:35px 20px;text-align:center;min-height:260px;display:grid;align-content:center;justify-items:center;gap:8px;overflow-wrap:anywhere}
+.paper h3{font-size:35px;color:var(--rose)}
+.paper p{margin:0;white-space:pre-line}
+.notice{font-size:13px;color:var(--muted);background:#f5eeea;padding:12px 15px;border-radius:8px;margin:14px 0}
+.alias-box{background:#f5eeea;border:1px dashed #c9a8a8;padding:10px 12px;border-radius:8px;margin:10px 0;display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:monospace;font-size:13px}
+.map-frame{width:100%;height:180px;border:0;border-radius:10px;margin-top:12px;border:1px solid var(--line)}
+.empty{padding:25px;text-align:center;color:var(--muted)}
+footer{text-align:center;padding:24px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.hidden{display:none!important}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#342c2c;color:white;padding:13px 20px;border-radius:10px;z-index:20;max-width:90%;box-shadow:0 4px 20px #0002}
+@media(max-width:600px){.wrap{padding:22px 14px 40px}.bar{padding:12px}.nav button{padding:7px;font-size:12px}.logo{font-size:24px}.hero{min-height:420px;border-radius:100px 100px 15px 15px}.fields{grid-template-columns:1fr}.full{grid-column:auto}.card{padding:17px}.count{gap:6px}.count div{min-width:56px}}
+@media print{body{background:white}header,footer,#toast,.no-print{display:none!important}.wrap{padding:0;max-width:none}.print-only .paper{break-inside:avoid;min-height:0;border:1px solid #aaa;padding:25mm 12mm;margin:0 0 10mm}.print-only{display:block!important}.grid{display:block}}
+</style>
+</head>
+<body>
+<header id="topbar">
+  <div class="bar">
+    <a href="?" class="logo">entre nos<small>BODAS &amp; MOMENTOS</small></a>
+    <nav class="nav" id="main-nav"></nav>
+  </div>
+</header>
+<main id="app" class="wrap"><div class="empty">Cargando...</div></main>
+<footer>Entre Nos · Una celebración, miles de recuerdos.</footer>
+<div id="toast" role="status" class="hidden"></div>
+
+<script>
+'use strict';
+
+
+const SUPABASE_URL = '[https://srashzqkkuhqqooagugg.supabase.co](https://srashzqkkuhqqooagugg.supabase.co)';
+const SUPABASE_ANON_KEY = 'sb_publishable_EdhpogGlIrUAyEtrWzx0kw_ddHHdbQO';
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let state = {
+  user: null,
+  weddings: [],
+  activeWedding: null,
+  guests: [],
+  view: 'loading', // 'guest' | 'auth' | 'planner' | 'couple'
+  tab: 'overview'
+};
+
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.add('hidden'), 3500);
+}
+
+function slugify(text) {
+  return text.toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Math.random().toString(36).slice(2, 6);
+}
+
+function dateText(d) {
+  if (!d) return 'Fecha a confirmar';
+  const x = new Date(d + 'T12:00:00');
+  return isNaN(x) ? 'Fecha a confirmar' : x.toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function safeUrl(v) {
+  try {
+    const x = new URL(v);
+    return ['https:', 'http:'].includes(x.protocol) ? x.href : '';
+  } catch { return ''; }
+}
+
+function copyText(text, label = 'Copiado al portapapeles') {
+  navigator.clipboard.writeText(text).then(() => toast(label)).catch(() => toast('No se pudo copiar'));
+}
+
+function getPublicUrl(slug) {
+  const u = new URL(window.location.href);
+  u.search = '?boda=' + encodeURIComponent(slug);
+  u.hash = '';
+  return u.href;
+}
+
+function field(label, name, val = '', type = 'text', required = false, placeholder = '') {
+  return `<div><label for="${name}">${label}</label><input id="${name}" name="${name}" type="${type}" value="${esc(val)}" placeholder="${esc(placeholder)}" ${required ? 'required' : ''}></div>`;
+}
+function area(label, name, val, placeholder = '') {
+  return `<div class="full"><label for="${name}">${label}</label><textarea id="${name}" name="${name}" placeholder="${esc(placeholder)}">${esc(val)}</textarea></div>`;
+}
+function selectField(label, name, options, value = '') {
+  return `<div><label for="${name}">${label}</label><select id="${name}" name="${name}">${options.map(o => `<option ${o === value ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
+}
+function stat(n, l) { return `<div class="card stat"><strong>${n}</strong><span>${l}</span></div>`; }
+function sectionTitle(k, t, p = '') { return `<div class="section-title"><div class="eyebrow">${k}</div><h2>${t}</h2>${p ? `<p class="muted">${p}</p>` : ''}</div>`; }
+function bind(id, fn) { document.getElementById(id)?.addEventListener('click', fn); }
+function form(id, fn) {
+  document.getElementById(id)?.addEventListener('submit', e => {
+    e.preventDefault();
+    fn(Object.fromEntries(new FormData(e.currentTarget)), e.currentTarget);
+  });
+}
+
+// =========================================================
+// INICIALIZACIÓN Y RUTEO
+// =========================================================
+async function init() {
+  const params = new URLSearchParams(window.location.search);
+  const bodaSlug = params.get('boda');
+
+  // Si hay parámetro ?boda=..., entramos directo a la vista pública de invitados
+  if (bodaSlug) {
+    $('#topbar').classList.add('hidden');
+    const { data, error } = await sb.from('weddings').select('*').eq('slug', bodaSlug).single();
+    if (error || !data) {
+      $('#app').innerHTML = `<div class="card form" style="text-align:center"><h2>Boda no encontrada</h2><p class="muted">Verificá que el enlace esté bien escrito o pedile a los novios que te lo vuelvan a enviar.</p></div>`;
+      return;
+    }
+    state.activeWedding = data;
+    state.view = 'guest';
+    renderGuest();
+    return;
+  }
+
+  // Modo Panel (Parejas / Wedding Planners)
+  const { data: { session } } = await sb.auth.getSession();
+  state.user = session?.user || null;
+
+  sb.auth.onAuthStateChange((_event, session) => {
+    state.user = session?.user || null;
+  });
+
+  if (!state.user) {
+    state.view = 'auth';
+    renderAuth();
+  } else {
+    await loadUserWeddings();
+    state.view = 'planner';
+    renderPlanner();
+  }
+}
+
+async function loadUserWeddings() {
+  const { data, error } = await sb.from('weddings').select('*').order('created_at', { ascending: false });
+  if (error) {
+    toast('Error al cargar bodas: ' + error.message);
+    return;
+  }
+  state.weddings = data || [];
+}
+
+async function loadGuests(weddingId) {
+  const { data, error } = await sb.from('guests').select('*').eq('wedding_id', weddingId).order('created_at', { ascending: false });
+  if (error) {
+    toast('Error al cargar invitados');
+    return;
+  }
+  state.guests = data || [];
+}
+
+function updateNav() {
+  const nav = $('#main-nav');
+  if (!state.user) {
+    nav.innerHTML = '';
+    return;
+  }
+  nav.innerHTML = `
+    <button id="nav-planner" class="${state.view === 'planner' ? 'active' : ''}">Mis bodas</button>
+    <button id="nav-logout" class="ghost">Cerrar sesión</button>
+  `;
+  bind('nav-planner', async () => {
+    await loadUserWeddings();
+    state.view = 'planner';
+    renderPlanner();
+  });
+  bind('nav-logout', async () => {
+    await sb.auth.signOut();
+    state.user = null;
+    state.weddings = [];
+    renderAuth();
+  });
+}
+
+// =========================================================
+// VISTA 1: LOGIN / REGISTRO
+// =========================================================
+function renderAuth() {
+  updateNav();
+  $('#app').innerHTML = `
+    <div class="section-title">
+      <div class="eyebrow">Plataforma para parejas &amp; wedding planners</div>
+      <h2>Creá y gestioná tu boda en un solo lugar</h2>
+      <p class="muted">Armá tu web de invitación, recibí confirmaciones de asistencia y descargá la papelería lista para imprimir.</p>
+    </div>
+    <div class="card auth-box">
+      <div class="tabs" style="margin-top:0">
+        <button id="tab-login" class="active" type="button">Ingresar</button>
+        <button id="tab-register" type="button">Crear cuenta</button>
+      </div>
+      <form id="auth-form">
+        <div class="fields">
+          <div class="full">${field('Email', 'email', '', 'email', true, 'tu@email.com')}</div>
+          <div class="full">${field('Contraseña', 'password', '', 'password', true, 'Mínimo 6 caracteres')}</div>
+        </div>
+        <div class="actions">
+          <button class="btn" style="width:100%" id="auth-submit">Ingresar</button>
+        </div>
+      </form>
+    </div>
+  `;
+
+  let mode = 'login';
+  bind('tab-login', () => {
+    mode = 'login';
+    $('#tab-login').classList.add('active');
+    $('#tab-register').classList.remove('active');
+    $('#auth-submit').textContent = 'Ingresar';
+  });
+  bind('tab-register', () => {
+    mode = 'register';
+    $('#tab-register').classList.add('active');
+    $('#tab-login').classList.remove('active');
+    $('#auth-submit').textContent = 'Registrarme';
+  });
+
+  form('auth-form', async (f) => {
+    const btn = $('#auth-submit');
+    btn.disabled = true;
+    const { data, error } = mode === 'login'
+      ? await sb.auth.signInWithPassword({ email: f.email, password: f.password })
+      : await sb.auth.signUp({ email: f.email, password: f.password });
+    btn.disabled = false;
+
+    if (error) return toast(error.message);
+    state.user = data.user;
+    toast(mode === 'login' ? '¡Bienvenido/a!' : '¡Cuenta creada con éxito!');
+    await loadUserWeddings();
+    renderPlanner();
+  });
+}
+
+// =========================================================
+// VISTA 2: PANEL MULTI-BODA (PLANNER / PAREJA)
+// =========================================================
+function renderPlanner() {
+  state.view = 'planner';
+  updateNav();
+  $('#app').innerHTML = `
+    <div class="heading">
+      <div>
+        <div class="eyebrow">Panel de gestión</div>
+        <h2>Tus bodas</h2>
+        <p class="muted">Administrá una boda o llevá todos tus eventos desde un mismo lugar.</p>
+      </div>
+      <button id="new-btn" class="btn">+ Nueva boda</button>
+    </div>
+
+    <form id="new-form" class="card section hidden">
+      <h3>Crear una nueva boda</h3>
+      <div class="fields">
+        ${field('Nombres de la pareja', 'names', '', 'text', true, 'Ej. Sofía & Mateo')}
+        ${field('Fecha del evento', 'date', '', 'date')}
+        ${field('Salón / Lugar', 'venue', '', 'text', false, 'Ej. Estancia La Linda')}
+      </div>
+      <div class="actions">
+        <button class="btn" id="create-btn">Crear boda</button>
+        <button id="cancel-new" type="button" class="btn secondary">Cancelar</button>
+      </div>
+    </form>
+
+    <div class="grid section">
+      ${state.weddings.length ? state.weddings.map(x => `
+        <div class="card">
+          <span class="pill">${esc(x.status)}</span>
+          <h3 style="margin-top:16px">${esc(x.names)}</h3>
+          <p class="muted">${esc(dateText(x.date))}\n${esc(x.venue || 'Lugar a confirmar')}</p>
+          <div class="actions">
+            <button class="btn" data-open="${esc(x.id)}">Gestionar</button>
+            <button class="btn secondary" data-copy="${esc(x.slug)}">Copiar link</button>
+            <button class="ghost danger" data-remove="${esc(x.id)}">Eliminar</button>
+          </div>
+        </div>
+      `).join('') : '<div class="card empty full">Todavía no creaste ninguna boda. Hacé clic en <strong>+ Nueva boda</strong> para empezar.</div>'}
+    </div>
+  `;
+
+  bind('new-btn', () => { $('#new-form').classList.remove('hidden'); $('#new-form input').focus(); });
+  bind('cancel-new', () => $('#new-form').classList.add('hidden'));
+
+  form('new-form', async (f) => {
+    if (!f.names.trim()) return toast('Ingresá los nombres.');
+    const btn = $('#create-btn');
+    btn.disabled = true;
+    const payload = {
+      owner_id: state.user.id,
+      slug: slugify(f.names),
+      names: f.names.trim(),
+      date: f.date || null,
+      time: '17:00',
+      venue: f.venue.trim() || 'La celebración',
+      address: '',
+      story: 'Nos hace muy felices compartir este día tan especial con las personas que más queremos. ¡Gracias por ser parte de nuestra historia!',
+      menu: 'Menú clásico\nVegetariano\nVegano\nSin TACC',
+      gift: 'Lo más importante es que nos acompañes. Si querés hacernos un regalo, podés hacerlo por transferencia:',
+      gift_alias: '',
+      gift_url: '',
+      status: 'En planificación'
+    };
+    const { data, error } = await sb.from('weddings').insert(payload).select().single();
+    btn.disabled = false;
+    if (error) return toast('Error: ' + error.message);
+
+    state.weddings.unshift(data);
+    openWedding(data.id, 'edit');
+  });
+
+  document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openWedding(b.dataset.open, 'overview'));
+  document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(getPublicUrl(b.dataset.copy), '¡Enlace de invitación copiado!'));
+  document.querySelectorAll('[data-remove]').forEach(b => b.onclick = async () => {
+    if (!confirm('¿Eliminar esta boda y todos sus invitados?')) return;
+    const { error } = await sb.from('weddings').delete().eq('id', b.dataset.remove);
+    if (error) return toast('No se pudo eliminar');
+    state.weddings = state.weddings.filter(w => w.id !== b.dataset.remove);
+    renderPlanner();
+    toast('Boda eliminada.');
+  });
+}
+
+async function openWedding(id, initialTab = 'overview') {
+  state.activeWedding = state.weddings.find(w => w.id === id);
+  if (!state.activeWedding) return;
+  state.view = 'couple';
+  state.tab = initialTab;
+  await loadGuests(id);
+  renderCouple();
+}
+
+// =========================================================
+// VISTA 3: GESTIÓN DE UNA BODA (PAREJA / PLANNER)
+// =========================================================
+function renderCouple() {
+  updateNav();
+  const x = state.activeWedding;
+  const publicLink = getPublicUrl(x.slug);
+  const c = {
+    total: state.guests.length,
+    yes: state.guests.filter(g => g.attendance === 'Sí').length,
+    no: state.guests.filter(g => g.attendance === 'No').length,
+    pending: state.guests.filter(g => g.attendance === 'Pendiente').length
+  };
+
+  $('#app').innerHTML = `
+    <div class="heading no-print">
+      <div>
+        <div class="eyebrow">Gestionando boda</div>
+        <h2>${esc(x.names)}</h2>
+        <div class="muted">${esc(dateText(x.date))} · ${esc(x.status)}</div>
+      </div>
+      <div class="actions" style="margin:0">
+        <button id="copy-link" class="btn secondary">Copiar link invitados</button>
+        <a href="${esc(publicLink)}" target="_blank" class="btn">Ver web pública ↗</a>
+      </div>
+    </div>
+
+    <div class="tabs no-print">
+      ${[['overview','Resumen'],['edit','Editar web'],['guests','Invitados ('+c.total+')'],['paper','Papelería']].map(([v,l]) => `<button data-tab="${v}" class="${
