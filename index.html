@@ -316,7 +316,7 @@ function renderCouple() {
     el.innerHTML = `<div class="heading no-print"><div><h3>Papelería de boda</h3><div class="muted">Modelos listos para imprimir o guardar como PDF.</div></div><button id="print" class="btn">Imprimir / Guardar PDF</button></div><div class="grid print-only"><div class="paper"><div class="eyebrow">Estás invitado a celebrar</div><h3>${esc(x.names)}</h3><p>${esc(dateText(x.date))}\n${x.time ? esc(formatTime(x.time)) + ' h · ' : ''}${esc(x.venue)}\n${esc(x.address)}</p><img src="${qrUrl}" alt="QR confirmación" width="110" height="110" style="margin-top:8px"><small class="muted">Escaneá para confirmar asistencia</small></div><div class="paper"><div class="eyebrow">Nuestra celebración</div><h3>Menú</h3><p>${esc(x.menu)}</p><div>✧</div></div><div class="paper"><div class="eyebrow">Gracias por acompañarnos</div><h3>${esc(x.names)}</h3><p>Qué alegría compartir este día con vos.</p><div>♡</div></div></div>`;
     bind('print', () => window.print());
   }
-  
+}
 function formatTime(v) { return String(v || '').slice(0, 5); }
 function renderGuest() {
   const x = state.activeWedding, menu = (x.menu || '').split('\n').map(s => s.trim()).filter(Boolean);
