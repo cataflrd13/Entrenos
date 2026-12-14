@@ -90,7 +90,12 @@ footer{text-align:center;padding:24px;border-top:1px solid var(--line);font-size
 <main id="app" class="wrap"><div class="empty">Cargando...</div></main>
 <footer>Entre Nos · Una celebración, miles de recuerdos.</footer>
 <div id="toast" role="status" class="hidden"></div>
-
+<script>
+window.onerror = function(msg, url, line) {
+  document.getElementById('app').innerHTML = '<div class="card form"><h3>Error en línea ' + line + '</h3><p class="muted">' + msg + '</p></div>';
+};
+</script>
+  
 <script>
 'use strict';
 
