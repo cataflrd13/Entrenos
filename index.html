@@ -77,6 +77,44 @@ footer{text-align:center;padding:24px;border-top:1px solid var(--line);font-size
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#342c2c;color:white;padding:13px 20px;border-radius:10px;z-index:20;max-width:90%;box-shadow:0 4px 20px #0002;overflow-wrap:anywhere}
 @media(max-width:600px){.wrap{padding:22px 14px 40px}.bar{padding:12px}.nav button{padding:7px;font-size:12px}.logo{font-size:24px}.hero{min-height:420px;border-radius:100px 100px 15px 15px}.fields{grid-template-columns:1fr}.full{grid-column:auto}.card{padding:17px}.count{gap:6px}.count div{min-width:56px}}
 @media print{body{background:white}header,footer,#toast,.no-print{display:none!important}.wrap{padding:0;max-width:none}.print-only .paper{break-inside:avoid;min-height:0;border:1px solid #aaa;padding:25mm 12mm;margin:0 0 10mm}.print-only{display:block!important}.grid{display:block}}
+
+.paper-editor{display:grid;gap:16px;margin:0 0 24px}
+.paper-templates{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:9px}
+.paper-template{background:var(--white);border:1px solid var(--line);border-radius:9px;padding:8px;color:var(--ink);text-align:center;font-size:12px;min-width:0}
+.paper-template[aria-pressed="true"]{outline:2px solid var(--rose);outline-offset:1px;background:var(--pink)}
+.paper-sample{height:76px;display:grid;place-content:center;gap:3px;margin-bottom:5px;border:1px solid currentColor;font:italic 21px Georgia,serif;overflow:hidden}
+.paper-sample small{font:8px system-ui;letter-spacing:1px}
+.paper-color input{height:44px;padding:4px;cursor:pointer}
+.paper-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.paper-check{display:inline-flex;align-items:center;gap:7px;font-weight:400;margin:0}
+.paper-check input{width:auto;accent-color:var(--rose)}
+.paper-preview{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px;align-items:start}
+.paper-preview .paper{position:relative;isolation:isolate;overflow:hidden;min-height:340px;padding:38px 24px;background:var(--paper-bg);color:var(--paper-text);border:1px solid var(--paper-accent);font-family:var(--paper-font);gap:10px;box-shadow:0 3px 10px #342c2c0a}
+.paper-preview .paper>*{position:relative;z-index:1;max-width:100%}
+.paper-preview .paper h3{font-family:inherit;color:var(--paper-accent);font-size:clamp(27px,5vw,38px);margin:0 0 6px;overflow-wrap:anywhere}
+.paper-preview .paper .eyebrow{color:var(--paper-accent);letter-spacing:2.4px;font:600 10px/1.5 system-ui;text-transform:uppercase}
+.paper-preview .paper small{font:12px system-ui;color:var(--paper-text)}
+.paper-preview .paper p{white-space:pre-line;overflow-wrap:anywhere}
+.paper-preview .paper .paper-mark{font:32px/1 Georgia,serif;color:var(--paper-accent)}
+.paper-preview .paper img{background:white;padding:7px;box-sizing:content-box}
+.paper-preview .paper:before,.paper-preview .paper:after{pointer-events:none;position:absolute;z-index:0;color:var(--paper-accent)}
+.paper-preview .paper[data-style="romantic"]:before{content:'';inset:12px;border:1px solid currentColor;border-radius:85px 85px 5px 5px;opacity:.65}
+.paper-preview .paper[data-style="romantic"]:after{content:'❦';right:17px;bottom:7px;font:40px Georgia;opacity:.5}
+.paper-preview .paper[data-style="botanical"]:before{content:'❧';left:6px;top:-10px;transform:rotate(-30deg);font:100px Georgia;opacity:.24}
+.paper-preview .paper[data-style="botanical"]:after{content:'❧';right:6px;bottom:-10px;transform:rotate(150deg);font:100px Georgia;opacity:.24}
+.paper-preview .paper[data-style="classic"]:before{content:'';inset:9px;border:4px double currentColor;opacity:.8}
+.paper-preview .paper[data-style="modern"]{border-width:7px 0 0;text-align:left;justify-items:start;padding:35px 30px}
+.paper-preview .paper[data-style="modern"] h3{font-weight:700}
+.paper-preview .paper[data-style="minimal"]{border:1px solid #bbb5;box-shadow:none}
+.paper-preview .paper[data-style="minimal"]:before{content:'';top:20px;left:40%;width:20%;border-top:1px solid currentColor}
+.paper-preview .paper[hidden]{display:none!important}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  html,body{background:white!important}
+  .paper-preview{display:block!important}
+  .paper-preview .paper{width:100%;max-width:180mm;margin:0 auto 8mm;padding:15mm 10mm;min-height:90mm;box-shadow:none;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .paper-preview .paper h3{font-size:30px}
+}
 </style>
 </head>
 <body>
@@ -311,12 +349,298 @@ function renderCouple() {
       const u = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
       const a = document.createElement('a'); a.href = u; a.download = `invitados-${x.slug}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
     });
+  
   } else if (state.tab === 'paper') {
-    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(publicLink)}`;
-    el.innerHTML = `<div class="heading no-print"><div><h3>Papelería de boda</h3><div class="muted">Modelos listos para imprimir o guardar como PDF.</div></div><button id="print" class="btn">Imprimir / Guardar PDF</button></div><div class="grid print-only"><div class="paper"><div class="eyebrow">Estás invitado a celebrar</div><h3>${esc(x.names)}</h3><p>${esc(dateText(x.date))}\n${x.time ? esc(formatTime(x.time)) + ' h · ' : ''}${esc(x.venue)}\n${esc(x.address)}</p><img src="${qrUrl}" alt="QR confirmación" width="110" height="110" style="margin-top:8px"><small class="muted">Escaneá para confirmar asistencia</small></div><div class="paper"><div class="eyebrow">Nuestra celebración</div><h3>Menú</h3><p>${esc(x.menu)}</p><div>✧</div></div><div class="paper"><div class="eyebrow">Gracias por acompañarnos</div><h3>${esc(x.names)}</h3><p>Qué alegría compartir este día con vos.</p><div>♡</div></div></div>`;
-    bind('print', () => window.print());
+    renderPaperEditor(el, x, publicLink);
   }
 }
+
+function renderPaperEditor(el, x, publicLink) {
+  const themes = {
+    romantic: {label:'Romántica', bg:'#fff8f6', accent:'#a65d70', text:'#4a3539', font:'serif', mark:'♡'},
+    botanical: {label:'Botánica', bg:'#f5f7ed', accent:'#526d55', text:'#34443a', font:'serif', mark:'❧'},
+    classic: {label:'Clásica', bg:'#fffaf0', accent:'#947039', text:'#3b3127', font:'serif', mark:'✧'},
+    modern: {label:'Moderna', bg:'#f2f0ee', accent:'#30343a', text:'#30343a', font:'sans', mark:'•'},
+    minimal: {label:'Minimalista', bg:'#ffffff', accent:'#625b57', text:'#383432', font:'serif', mark:'—'}
+  };
+  const fonts = {
+    serif:'Georgia, serif',
+    italic:'Palatino Linotype, Book Antiqua, Palatino, Georgia, serif',
+    sans:'Arial, Helvetica, sans-serif',
+    mono:'Courier New, monospace'
+  };
+  const defaults = {
+    theme:'romantic',
+    bg:themes.romantic.bg,
+    accent:themes.romantic.accent,
+    text:themes.romantic.text,
+    font:'serif',
+    qr:true,
+    invite:true,
+    menu:true,
+    thanks:true,
+    table:false,
+    tableNumber:'1',
+    inviteTitle:'Estás invitado a celebrar',
+    menuTitle:'Menú',
+    thanksText:'Qué alegría compartir este día con vos.'
+  };
+  const key = 'entrenos.paper.v1.' + String(state.user?.id || 'local') + '.' + String(x.id);
+  let p = {...defaults};
+  try {
+    const saved=JSON.parse(localStorage.getItem(key)||'null');
+    if(saved && typeof saved==='object') p={...p,...saved};
+  } catch (_) {}
+
+  function clean() {
+    if (!Object.hasOwn(themes,p.theme)) p.theme=defaults.theme;
+    if (!Object.hasOwn(fonts,p.font)) p.font=defaults.font;
+    for (const k of ['bg','accent','text']) {
+      if (!/^#[0-9a-f]{6}$/i.test(p[k])) p[k]=defaults[k];
+    }
+    for (const k of ['qr','invite','menu','thanks','table']) {
+      p[k]=typeof p[k]==='boolean'?p[k]:defaults[k];
+    }
+    for (const k of ['tableNumber','inviteTitle','menuTitle','thanksText']) {
+      p[k]=typeof p[k]==='string'?p[k].slice(0,500):defaults[k];
+    }
+  }
+  clean();
+
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=12&data=${encodeURIComponent(publicLink)}`;
+
+  const check=(k,label)=>`<label class="paper-check"><input type="checkbox" data-paper="${k}" ${p[k]?'checked':''}>${label}</label>`;
+
+  const color=(k,label)=>`<div class="paper-color"><label for="paper-${k}">${label}</label><input id="paper-${k}" type="color" data-paper="${k}" value="${p[k]}"></div>`;
+  
+  el.innerHTML = `
+    <div class="heading no-print">
+      <div>
+        <h3>Papelería de boda</h3>
+        <div class="muted">Diseñá tus tarjetas y mirá los cambios en tiempo real.</div>
+      </div>
+    </div>
+
+    <div class="card paper-editor no-print">
+      <div>
+        <label>Elegí una plantilla</label>
+        <div class="paper-templates">
+          ${Object.entries(themes).map(([id,t])=>`
+            <button type="button" class="paper-template" data-theme="${id}" aria-pressed="${p.theme===id}">
+              <span class="paper-sample" style="background:${t.bg};color:${t.accent};font-family:${fonts[t.font]}">
+                ${t.mark} A &amp; B
+                <small>CELEBRACIÓN</small>
+              </span>
+              ${t.label}
+            </button>`).join('')}
+        </div>
+      </div>
+
+      <div class="fields">
+        ${color('bg','Color de fondo')}
+        ${color('accent','Color de títulos y detalles')}
+        ${color('text','Color del texto')}
+
+        <div>
+          <label for="paper-font">Tipografía</label>
+          <select id="paper-font" data-paper="font">
+            ${[
+              ['serif','Georgia · elegante'],
+              ['italic','Palatino · clásica'],
+              ['sans','Arial · moderna'],
+              ['mono','Courier · vintage']
+            ].map(([v,l])=>`<option value="${v}" ${p.font===v?'selected':''}>${l}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label>Elegí qué piezas incluir</label>
+        <div class="paper-tools">
+          ${check('invite','Invitación')}
+          ${check('menu','Menú')}
+          ${check('thanks','Agradecimiento')}
+          ${check('table','Número de mesa')}
+        </div>
+      </div>
+
+      <div class="paper-tools">
+        ${check('qr','Mostrar QR en la invitación')}
+      </div>
+
+      <div class="fields">
+        <div>
+          <label for="paper-inviteTitle">Encabezado de invitación</label>
+          <input id="paper-inviteTitle" data-paper="inviteTitle" maxlength="120" value="${esc(p.inviteTitle)}">
+        </div>
+        <div>
+          <label for="paper-menuTitle">Título del menú</label>
+          <input id="paper-menuTitle" data-paper="menuTitle" maxlength="80" value="${esc(p.menuTitle)}">
+        </div>
+        <div class="full">
+          <label for="paper-thanksText">Mensaje de agradecimiento</label>
+          <textarea id="paper-thanksText" data-paper="thanksText" maxlength="500">${esc(p.thanksText)}</textarea>
+        </div>
+        <div>
+          <label for="paper-tableNumber">Número o nombre de mesa</label>
+          <input id="paper-tableNumber" data-paper="tableNumber" maxlength="50" value="${esc(p.tableNumber)}">
+        </div>
+      </div>
+
+      <div class="actions" style="margin:0">
+        <button type="button" class="btn" id="paper-print">Imprimir / Guardar PDF</button>
+        <button type="button" class="btn secondary" id="paper-reset">Restaurar diseño</button>
+      </div>
+      <small id="paper-save-status" class="muted" role="status">
+        Los cambios se guardan en este navegador, para esta boda.
+      </small>
+    </div>
+    <div class="heading no-print">
+      <h3>Vista previa</h3>
+    </div>
+    <div id="paper-preview" class="paper-preview print-only"></div>`;
+
+  const preview = el.querySelector('#paper-preview');
+  const status = el.querySelector('#paper-save-status');
+
+  function save(){
+    try{
+      localStorage.setItem(key,JSON.stringify(p));
+      status.textContent='Diseño guardado en este navegador.';
+    }catch(_){
+      status.textContent='No se pudo guardar en este navegador; los cambios duran hasta salir de esta sección.';
+    }
+  }
+
+  function sync(){
+    el.querySelectorAll('[data-paper]').forEach(i=>{
+      const v=p[i.dataset.paper];
+      if(i.type==='checkbox') i.checked=v;
+      else i.value=v;
+    });
+    el.querySelectorAll('[data-theme]').forEach(b=>
+      b.setAttribute('aria-pressed',String(b.dataset.theme===p.theme))
+    );
+  }
+  
+  function draw(){
+    clean();
+    const mark=themes[p.theme].mark;
+
+    preview.style.setProperty('--paper-bg',p.bg);
+    preview.style.setProperty('--paper-accent',p.accent);
+    preview.style.setProperty('--paper-text',p.text);
+    preview.style.setProperty('--paper-font',fonts[p.font]);
+
+    const piece=(enabled,body)=>`
+      <article class="paper" data-style="${p.theme}" ${enabled?'':'hidden'}>
+        ${body}
+      </article>`;
+
+    const names=esc(x.names);
+    const date=esc(dateText(x.date));
+
+    preview.innerHTML=
+      piece(p.invite,`
+        <div class="eyebrow">${esc(p.inviteTitle)}</div>
+        <div class="paper-mark">${mark}</div>
+        <h3>${names}</h3>
+        <p>${date}\n${x.time?esc(formatTime(x.time))+' h · ':''}${esc(x.venue)}\n${esc(x.address)}</p>
+        ${p.qr?`
+          <img src="${esc(qrUrl)}" alt="QR de invitación" width="110" height="110">
+          <small>Escaneá para confirmar asistencia</small>
+        `:''}
+      `)
+      +
+      piece(p.menu,`
+        <div class="eyebrow">Nuestra celebración</div>
+        <div class="paper-mark">${mark}</div>
+        <h3>${esc(p.menuTitle)}</h3>
+        <p>${esc(x.menu||'A confirmar')}</p>
+        <div class="paper-mark">${mark}</div>
+      `)
+      +
+      piece(p.thanks,`
+        <div class="eyebrow">Gracias por acompañarnos</div>
+        <div class="paper-mark">${mark}</div>
+        <h3>${names}</h3>
+        <p>${esc(p.thanksText)}</p>
+      `)
+      +
+      piece(p.table,`
+        <div class="eyebrow">${names}</div>
+        <div class="paper-mark">${mark}</div>
+        <h3>Mesa</h3>
+        <div style="font-size:58px;color:var(--paper-accent);line-height:1.2;overflow-wrap:anywhere">
+          ${esc(p.tableNumber||'1')}
+        </div>
+        <small>${date}</small>
+      `);
+
+    if(!p.invite&&!p.menu&&!p.thanks&&!p.table){
+      preview.innerHTML+='<p class="muted no-print">Seleccioná al menos una pieza para ver el diseño.</p>';
+    }
+
+    el.querySelector('#paper-print').disabled=
+      !(p.invite||p.menu||p.thanks||p.table);
+  }
+  
+  el.querySelectorAll('[data-theme]').forEach(b=>
+    b.addEventListener('click',()=>{
+      const t=themes[b.dataset.theme];
+      p={
+        ...p,
+        theme:b.dataset.theme,
+        bg:t.bg,
+        accent:t.accent,
+        text:t.text,
+        font:t.font
+      };
+      sync();
+      draw();
+      save();
+    })
+  );
+
+  el.querySelectorAll('[data-paper]').forEach(i=>
+    i.addEventListener('input',()=>{
+      p[i.dataset.paper]=i.type==='checkbox'?i.checked:i.value;
+      draw();
+      save();
+    })
+  );
+
+  el.querySelector('#paper-reset').addEventListener('click',()=>{
+    p={...defaults};
+    sync();
+    draw();
+    save();
+  });
+
+  el.querySelector('#paper-print').addEventListener('click',async()=>{
+    const img=preview.querySelector('article:not([hidden]) img');
+
+    if(img){
+      try{
+        await Promise.race([
+          img.decode(),
+          new Promise((_,reject)=>
+            setTimeout(()=>reject(new Error('QR')),2500)
+          )
+        ]);
+      }catch(_){
+        toast('El QR no terminó de cargar. Reintentá o desactivá el QR para imprimir.');
+        return;
+      }
+    }
+
+    window.print();
+  });
+
+  draw();
+}
+
+  
 function formatTime(v) { return String(v || '').slice(0, 5); }
 function renderGuest() {
   const x = state.activeWedding, menu = (x.menu || '').split('\n').map(s => s.trim()).filter(Boolean);
