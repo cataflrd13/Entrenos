@@ -193,7 +193,7 @@ async function init() {
     const bodaSlug = new URLSearchParams(window.location.search).get('boda');
     if (bodaSlug) {
       $('#topbar').classList.add('hidden');
-      const { data, error } = await withTimeout(sb.from('weddings').select('*').eq('slug', bodaSlug).maybeSingle());
+      const { data, error } = await withTimeout(sb.rpc('ver_boda', { p_slug: bodaSlug }));
       if (error) throw error;
       if (!data) { $('#app').innerHTML = `<div class="card form" style="text-align:center"><h2>Boda no encontrada</h2><p class="muted">Verificá que el enlace esté bien escrito.</p></div>`; return; }
       state.activeWedding = data; state.view = 'guest'; renderGuest(); return;
