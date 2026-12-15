@@ -670,7 +670,7 @@ const { error } = await sb.rpc('confirmar_asistencia', {
   p_allergies: f.allergies.trim(),
   p_message: f.message.trim()
 });
-{ wedding_id: x.id, name: f.name.trim(), email: f.email.trim(), attendance: f.attendance, meal: f.attendance === 'No' ? 'No aplica' : f.meal, allergies: f.attendance === 'No' ? '' : f.allergies.trim(), message: f.message.trim() });
+{
     btn.disabled = false; if (error) { $('#rsvp-message').textContent = 'Hubo un error al enviar: ' + error.message; return toast('Hubo un error al enviar: ' + error.message); }
     el.reset(); $('#rsvp-message').textContent = '¡Confirmación enviada! Muchas gracias.'; toast('¡Confirmación enviada! Muchas gracias.');
   });
@@ -690,5 +690,5 @@ window.addEventListener('DOMContentLoaded', init, { once: true });
 </body>
 </html>
 
-                                                              }
+                                                              
   
