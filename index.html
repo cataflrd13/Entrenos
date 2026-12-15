@@ -660,7 +660,17 @@ function renderGuest() {
   form('rsvpform', async (f, el) => {
     if (!f.name.trim()) return toast('Ingresá tu nombre.');
     const btn = $('#rsvp-btn'); btn.disabled = true;
-    const { error } = await sb.from('guests').insert({ wedding_id: x.id, name: f.name.trim(), email: f.email.trim(), attendance: f.attendance, meal: f.attendance === 'No' ? 'No aplica' : f.meal, allergies: f.attendance === 'No' ? '' : f.allergies.trim(), message: f.message.trim() });
+    
+const { error } = await sb.rpc('confirmar_asistencia', {
+  p_slug: x.slug,
+  p_name: f.name.trim(),
+  p_email: f.email.trim(),
+  p_attendance: f.attendance,
+  p_meal: f.meal,
+  p_allergies: f.allergies.trim(),
+  p_message: f.message.trim()
+});
+{ wedding_id: x.id, name: f.name.trim(), email: f.email.trim(), attendance: f.attendance, meal: f.attendance === 'No' ? 'No aplica' : f.meal, allergies: f.attendance === 'No' ? '' : f.allergies.trim(), message: f.message.trim() });
     btn.disabled = false; if (error) { $('#rsvp-message').textContent = 'Hubo un error al enviar: ' + error.message; return toast('Hubo un error al enviar: ' + error.message); }
     el.reset(); $('#rsvp-message').textContent = '¡Confirmación enviada! Muchas gracias.'; toast('¡Confirmación enviada! Muchas gracias.');
   });
